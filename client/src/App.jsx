@@ -31,8 +31,8 @@ export default function App() {
     setLoading(true);
     setError(null);
     return fetchBooks(filters, signal)
-      .then((data) => {
-        setBooks(data);
+      .then(({ books }) => {
+        setBooks(books);
         setLoading(false);
       })
       .catch((err) => {
