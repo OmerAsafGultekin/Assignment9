@@ -22,6 +22,7 @@ export default function App() {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [errorDetails, setErrorDetails] = useState([]);
   const [editingBook, setEditingBook] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [filters, setFilters] = useState({
@@ -38,6 +39,7 @@ export default function App() {
   const loadBooks = (signal) => {
     setLoading(true);
     setError(null);
+    setErrorDetails([]);
     return fetchBooks(filters, signal)
       .then(({ books, totalCount }) => {
         setBooks(books);
@@ -47,6 +49,7 @@ export default function App() {
       .catch((err) => {
         if (err.name !== "AbortError") {
           setError(err.message);
+          setErrorDetails(err.details || []);
           setLoading(false);
         }
       });
@@ -216,6 +219,7 @@ export default function App() {
           books={books}
           loading={loading}
           error={error}
+          errorDetails={errorDetails}
           onEdit={handleEditBook}
           onToggleRead={handleToggleRead}
           onRate={handleRateBook}

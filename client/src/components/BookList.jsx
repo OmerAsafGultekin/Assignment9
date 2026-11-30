@@ -2,6 +2,7 @@ export default function BookList({
   books,
   loading,
   error,
+  errorDetails = [],
   onEdit,
   onToggleRead,
   onRate,
@@ -14,7 +15,14 @@ export default function BookList({
   if (error) {
     return (
       <div className="status-message error" role="alert">
-        {error}
+        <p><strong>{error}</strong></p>
+        {errorDetails && errorDetails.length > 0 && (
+          <ul className="error-details-list">
+            {errorDetails.map((detail, index) => (
+              <li key={index}>{detail}</li>
+            ))}
+          </ul>
+        )}
       </div>
     );
   }
