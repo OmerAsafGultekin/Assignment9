@@ -13,11 +13,13 @@ import FilterBar from "./components/FilterBar.jsx";
 import BookForm from "./components/BookForm.jsx";
 import StatsPanel from "./components/StatsPanel.jsx";
 import AuthorManager from "./components/AuthorManager.jsx";
+import Pagination from "./components/Pagination.jsx";
 
 export default function App() {
   const [books, setBooks] = useState([]);
   const [authors, setAuthors] = useState([]);
   const [stats, setStats] = useState(null);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [editingBook, setEditingBook] = useState(null);
@@ -29,14 +31,17 @@ export default function App() {
     read: "",
     sort: "createdAt",
     order: "asc",
+    page: 1,
+    limit: 10,
   });
 
   const loadBooks = (signal) => {
     setLoading(true);
     setError(null);
     return fetchBooks(filters, signal)
-      .then(({ books }) => {
+      .then(({ books, totalCount }) => {
         setBooks(books);
+        setTotalCount(totalCount);
         setLoading(false);
       })
       .catch((err) => {
@@ -78,6 +83,21 @@ export default function App() {
     };
   }, [filters]);
 
+  const handleFilterChange = (newFilters) => {
+    setFilters({
+      ...newFilters,
+      page: 1,
+      limit: 10,
+    });
+  };
+
+  const handlePageChange = (newPage) => {
+    setFilters((prev) => ({
+      ...prev,
+      page: newPage,
+    }));
+  };
+
   const handleFormSubmit = async (formData) => {
     setSubmitting(true);
     try {
@@ -88,8 +108,9 @@ export default function App() {
         );
         setEditingBook(null);
       } else {
-        const created = await createBook(formData);
-        setBooks((prev) => [created, ...prev]);
+        await createBook(formData);
+        // Refetch current filters to update pagination and list cleanly
+        loadBooks();
       }
       loadStats();
     } finally {
@@ -131,6 +152,7 @@ export default function App() {
         setEditingBook(null);
       }
       loadStats();
+      loadBooks();
     } catch (err) {
       alert(`Failed to delete book: ${err.message}`);
     }
@@ -154,7 +176,7 @@ export default function App() {
   const handleAuthorDeleted = (deletedId) => {
     setAuthors((prev) => prev.filter((a) => a.id !== deletedId));
     if (filters.author === deletedId) {
-      setFilters((prev) => ({ ...prev, author: "" }));
+      setFilters((prev) => ({ ...prev, author: "", page: 1 }));
     }
   };
 
@@ -179,7 +201,7 @@ export default function App() {
         />
         <FilterBar
           filters={filters}
-          onFilterChange={setFilters}
+          onFilterChange={handleFilterChange}
           authors={authors}
         />
         <BookList
@@ -190,6 +212,12 @@ export default function App() {
           onToggleRead={handleToggleRead}
           onRate={handleRateBook}
           onDelete={handleDeleteBook}
+        />
+        <Pagination
+          page={filters.page || 1}
+          totalCount={totalCount}
+          limit={10}
+          onPageChange={handlePageChange}
         />
       </main>
     </div>
