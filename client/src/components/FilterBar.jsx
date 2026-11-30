@@ -1,4 +1,8 @@
-export default function FilterBar({ filters, onFilterChange }) {
+export default function FilterBar({
+  filters,
+  onFilterChange,
+  authors = [],
+}) {
   const handleChange = (field, value) => {
     onFilterChange({
       ...filters,
@@ -13,10 +17,26 @@ export default function FilterBar({ filters, onFilterChange }) {
         <input
           id="search-input"
           type="text"
-          placeholder="Search title or author..."
+          placeholder="Search title..."
           value={filters.q}
           onChange={(e) => handleChange("q", e.target.value)}
         />
+      </div>
+
+      <div className="filter-group">
+        <label htmlFor="author-select">Author:</label>
+        <select
+          id="author-select"
+          value={filters.author}
+          onChange={(e) => handleChange("author", e.target.value)}
+        >
+          <option value="">All Authors</option>
+          {authors.map((author) => (
+            <option key={author.id} value={author.id}>
+              {author.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="filter-group">
@@ -56,9 +76,8 @@ export default function FilterBar({ filters, onFilterChange }) {
           value={filters.sort}
           onChange={(e) => handleChange("sort", e.target.value)}
         >
-          <option value="id">ID</option>
+          <option value="createdAt">Date Created</option>
           <option value="title">Title</option>
-          <option value="author">Author</option>
           <option value="year">Year</option>
           <option value="rating">Rating</option>
         </select>

@@ -7,13 +7,16 @@ import {
   deleteBook,
   fetchStats,
 } from "./api/books.js";
+import { fetchAuthors } from "./api/authors.js";
 import BookList from "./components/BookList.jsx";
 import FilterBar from "./components/FilterBar.jsx";
 import BookForm from "./components/BookForm.jsx";
 import StatsPanel from "./components/StatsPanel.jsx";
+import AuthorManager from "./components/AuthorManager.jsx";
 
 export default function App() {
   const [books, setBooks] = useState([]);
+  const [authors, setAuthors] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,9 +24,10 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [filters, setFilters] = useState({
     q: "",
+    author: "",
     genre: "",
     read: "",
-    sort: "id",
+    sort: "createdAt",
     order: "asc",
   });
 
@@ -43,6 +47,16 @@ export default function App() {
       });
   };
 
+  const loadAuthors = (signal) => {
+    return fetchAuthors(signal)
+      .then((data) => setAuthors(data))
+      .catch((err) => {
+        if (err.name !== "AbortError") {
+          console.error("Failed to load authors:", err.message);
+        }
+      });
+  };
+
   const loadStats = (signal) => {
     return fetchStats(signal)
       .then((data) => setStats(data))
@@ -56,6 +70,7 @@ export default function App() {
   useEffect(() => {
     const controller = new AbortController();
     loadBooks(controller.signal);
+    loadAuthors(controller.signal);
     loadStats(controller.signal);
 
     return () => {
@@ -130,6 +145,19 @@ export default function App() {
     setEditingBook(null);
   };
 
+  const handleAuthorAdded = (newAuthor) => {
+    setAuthors((prev) =>
+      [...prev, newAuthor].sort((a, b) => a.name.localeCompare(b.name))
+    );
+  };
+
+  const handleAuthorDeleted = (deletedId) => {
+    setAuthors((prev) => prev.filter((a) => a.id !== deletedId));
+    if (filters.author === deletedId) {
+      setFilters((prev) => ({ ...prev, author: "" }));
+    }
+  };
+
   return (
     <div className="app-container">
       <header>
@@ -137,13 +165,22 @@ export default function App() {
       </header>
       <main>
         <StatsPanel stats={stats} />
+        <AuthorManager
+          authors={authors}
+          onAuthorAdded={handleAuthorAdded}
+          onAuthorDeleted={handleAuthorDeleted}
+        />
         <BookForm
           initialBook={editingBook}
           onSubmit={handleFormSubmit}
           onCancel={handleCancelEdit}
           submitting={submitting}
         />
-        <FilterBar filters={filters} onFilterChange={setFilters} />
+        <FilterBar
+          filters={filters}
+          onFilterChange={setFilters}
+          authors={authors}
+        />
         <BookList
           books={books}
           loading={loading}
