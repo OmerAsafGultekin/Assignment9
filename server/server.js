@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
 import { Author } from "./models/Author.js";
 import { Book } from "./models/Book.js";
 
@@ -495,7 +497,11 @@ async function startServer() {
   }
 }
 
-if (process.env.NODE_ENV !== "test") {
+const isMainModule =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isMainModule) {
   startServer();
 }
 
