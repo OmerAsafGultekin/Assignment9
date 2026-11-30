@@ -147,12 +147,20 @@ export default function App() {
   const handleDeleteBook = async (id) => {
     try {
       await deleteBook(id);
-      setBooks((prev) => prev.filter((b) => b.id !== id));
       if (editingBook && editingBook.id === id) {
         setEditingBook(null);
       }
       loadStats();
-      loadBooks();
+
+      // After deleting the last book of a page, go back one page if on page > 1
+      if (filters.page > 1 && books.length === 1) {
+        setFilters((prev) => ({
+          ...prev,
+          page: prev.page - 1,
+        }));
+      } else {
+        loadBooks();
+      }
     } catch (err) {
       alert(`Failed to delete book: ${err.message}`);
     }
