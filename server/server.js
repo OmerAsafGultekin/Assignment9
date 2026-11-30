@@ -343,6 +343,7 @@ app.put("/api/books/:id", async (req, res, next) => {
       });
     }
 
+    // Complete replacement: optional fields omitted in PUT payload return to schema defaults
     book.title = req.body.title;
     book.author = req.body.author;
     book.year = req.body.year;
@@ -387,7 +388,13 @@ app.patch("/api/books/:id", async (req, res, next) => {
     if (req.body.title !== undefined) book.title = req.body.title;
     if (req.body.year !== undefined) book.year = req.body.year;
     if (req.body.genre !== undefined) book.genre = req.body.genre;
-    if (req.body.read !== undefined) book.read = req.body.read;
+    if (req.body.read !== undefined) {
+      book.read = req.body.read;
+      // If marking as unread and rating not specified, clear rating to maintain valid state
+      if (req.body.read === false && req.body.rating === undefined) {
+        book.rating = null;
+      }
+    }
     if (req.body.rating !== undefined) book.rating = req.body.rating;
     if (req.body.tags !== undefined) book.tags = req.body.tags;
 
