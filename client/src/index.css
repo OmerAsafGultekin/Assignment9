@@ -455,3 +455,19 @@ button.small {
   margin-left: 1.5rem;
   font-size: 0.85rem;
 }
+
+/* Tag Styles */
+.book-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+
+.tag-badge {
+  font-size: 0.75rem;
+  background-color: #ede9fe;
+  color: #5b21b6;
+  border-radius: 4px;
+  padding: 0.15rem 0.45rem;
+}

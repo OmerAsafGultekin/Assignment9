@@ -1,18 +1,30 @@
 import { useState, useEffect } from "react";
 
-export default function BookForm({ initialBook, onSubmit, onCancel, submitting }) {
+export default function BookForm({
+  initialBook,
+  authors = [],
+  onSubmit,
+  onCancel,
+  submitting,
+}) {
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [year, setYear] = useState(new Date().getFullYear());
   const [genre, setGenre] = useState("fiction");
   const [read, setRead] = useState(false);
   const [rating, setRating] = useState("");
+  const [tagsInput, setTagsInput] = useState("");
   const [error, setError] = useState(null);
+  const [errorDetails, setErrorDetails] = useState([]);
 
   useEffect(() => {
     if (initialBook) {
       setTitle(initialBook.title || "");
-      setAuthor(initialBook.author || "");
+      const authorId =
+        typeof initialBook.author === "object"
+          ? initialBook.author?.id
+          : initialBook.author || "";
+      setAuthor(authorId || (authors[0]?.id ?? ""));
       setYear(initialBook.year || new Date().getFullYear());
       setGenre(initialBook.genre || "fiction");
       setRead(Boolean(initialBook.read));
@@ -21,16 +33,21 @@ export default function BookForm({ initialBook, onSubmit, onCancel, submitting }
           ? String(initialBook.rating)
           : ""
       );
+      setTagsInput(
+        Array.isArray(initialBook.tags) ? initialBook.tags.join(", ") : ""
+      );
     } else {
       setTitle("");
-      setAuthor("");
+      setAuthor(authors[0]?.id ?? "");
       setYear(new Date().getFullYear());
       setGenre("fiction");
       setRead(false);
       setRating("");
+      setTagsInput("");
     }
     setError(null);
-  }, [initialBook]);
+    setErrorDetails([]);
+  }, [initialBook, authors]);
 
   const handleReadChange = (e) => {
     const isChecked = e.target.checked;
@@ -43,10 +60,15 @@ export default function BookForm({ initialBook, onSubmit, onCancel, submitting }
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
+    setErrorDetails([]);
 
     const parsedYear = Number.parseInt(year, 10);
     const parsedRating =
       read && rating !== "" ? Number.parseInt(rating, 10) : null;
+    const parsedTags = tagsInput
+      .split(",")
+      .map((t) => t.trim().toLowerCase())
+      .filter((t) => t.length > 0);
 
     const payload = {
       title,
@@ -55,20 +77,25 @@ export default function BookForm({ initialBook, onSubmit, onCancel, submitting }
       genre,
       read,
       rating: parsedRating,
+      tags: parsedTags,
     };
 
     try {
       await onSubmit(payload);
       if (!initialBook) {
         setTitle("");
-        setAuthor("");
+        setAuthor(authors[0]?.id ?? "");
         setYear(new Date().getFullYear());
         setGenre("fiction");
         setRead(false);
         setRating("");
+        setTagsInput("");
       }
     } catch (err) {
       setError(err.message);
+      if (err.details && Array.isArray(err.details)) {
+        setErrorDetails(err.details);
+      }
     }
   };
 
@@ -78,13 +105,20 @@ export default function BookForm({ initialBook, onSubmit, onCancel, submitting }
 
       {error && (
         <div className="status-message error" role="alert">
-          {error}
+          <p>{error}</p>
+          {errorDetails.length > 0 && (
+            <ul className="error-details-list">
+              {errorDetails.map((detail, index) => (
+                <li key={index}>{detail}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
       <div className="form-row">
         <div className="form-group">
-          <label htmlFor="form-title">Title</label>
+          <label htmlFor="form-title">Title *</label>
           <input
             id="form-title"
             type="text"
@@ -95,20 +129,26 @@ export default function BookForm({ initialBook, onSubmit, onCancel, submitting }
         </div>
 
         <div className="form-group">
-          <label htmlFor="form-author">Author</label>
-          <input
+          <label htmlFor="form-author">Author *</label>
+          <select
             id="form-author"
-            type="text"
             value={author}
             onChange={(e) => setAuthor(e.target.value)}
             disabled={submitting}
-          />
+          >
+            <option value="">Select an author...</option>
+            {authors.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       <div className="form-row">
         <div className="form-group">
-          <label htmlFor="form-year">Year</label>
+          <label htmlFor="form-year">Year *</label>
           <input
             id="form-year"
             type="number"
@@ -133,6 +173,20 @@ export default function BookForm({ initialBook, onSubmit, onCancel, submitting }
             <option value="fantasy">Fantasy</option>
             <option value="other">Other</option>
           </select>
+        </div>
+      </div>
+
+      <div className="form-row">
+        <div className="form-group">
+          <label htmlFor="form-tags">Tags (comma-separated, max 5)</label>
+          <input
+            id="form-tags"
+            type="text"
+            placeholder="e.g. classic, sci-fi"
+            value={tagsInput}
+            onChange={(e) => setTagsInput(e.target.value)}
+            disabled={submitting}
+          />
         </div>
       </div>
 

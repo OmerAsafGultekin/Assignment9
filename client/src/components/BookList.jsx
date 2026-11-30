@@ -31,9 +31,17 @@ export default function BookList({
             <h3 className="book-title">{book.title}</h3>
             <span className="book-genre">{book.genre}</span>
           </div>
+
           <p className="book-author">
-            by {book.author} ({book.year})
+            by{" "}
+            <strong>
+              {typeof book.author === "object"
+                ? book.author?.name
+                : "Unknown Author"}
+            </strong>{" "}
+            ({book.year})
           </p>
+
           <div className="book-card-meta">
             <span className={`status-badge ${book.read ? "read" : "unread"}`}>
               {book.read ? "Read" : "Unread"}
@@ -44,6 +52,16 @@ export default function BookList({
                 : "Unrated"}
             </span>
           </div>
+
+          {book.tags && book.tags.length > 0 && (
+            <div className="book-tags">
+              {book.tags.map((tag) => (
+                <span key={tag} className="tag-badge">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
 
           <div className="book-card-actions">
             <button

@@ -172,6 +172,7 @@ export default function App() {
         />
         <BookForm
           initialBook={editingBook}
+          authors={authors}
           onSubmit={handleFormSubmit}
           onCancel={handleCancelEdit}
           submitting={submitting}
