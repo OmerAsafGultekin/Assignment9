@@ -50,6 +50,90 @@ export function handleDbError(err, res, next) {
   return next(err);
 }
 
+// --- Author Routes ---
+
+app.get("/api/authors", async (req, res, next) => {
+  try {
+    const authors = await Author.find().sort({ name: 1 });
+    return res.status(200).json(authors);
+  } catch (err) {
+    return handleDbError(err, res, next);
+  }
+});
+
+app.get("/api/authors/:id", async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "Invalid author ID" });
+    }
+    const author = await Author.findById(req.params.id);
+    if (!author) {
+      return res.status(404).json({ error: "Author not found" });
+    }
+    return res.status(200).json(author);
+  } catch (err) {
+    return handleDbError(err, res, next);
+  }
+});
+
+app.post("/api/authors", async (req, res, next) => {
+  try {
+    const author = new Author({
+      name: req.body.name,
+      born: req.body.born,
+    });
+    await author.save();
+    res.setHeader("Location", `/api/authors/${author.id}`);
+    return res.status(201).json(author);
+  } catch (err) {
+    return handleDbError(err, res, next);
+  }
+});
+
+app.patch("/api/authors/:id", async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "Invalid author ID" });
+    }
+    const author = await Author.findById(req.params.id);
+    if (!author) {
+      return res.status(404).json({ error: "Author not found" });
+    }
+
+    if (req.body.name !== undefined) author.name = req.body.name;
+    if (req.body.born !== undefined) author.born = req.body.born;
+
+    await author.save();
+    return res.status(200).json(author);
+  } catch (err) {
+    return handleDbError(err, res, next);
+  }
+});
+
+app.delete("/api/authors/:id", async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: "Invalid author ID" });
+    }
+    const author = await Author.findById(req.params.id);
+    if (!author) {
+      return res.status(404).json({ error: "Author not found" });
+    }
+
+    const hasBooks = await Book.exists({ author: req.params.id });
+    if (hasBooks) {
+      return res.status(409).json({
+        error: "Cannot delete author who still has books",
+      });
+    }
+
+    await author.deleteOne();
+    return res.status(204).end();
+  } catch (err) {
+    return handleDbError(err, res, next);
+  }
+});
+
 // 404 fallback for unmatched /api routes
 app.use("/api", (req, res) => {
   return res.status(404).json({ error: "Not found" });
