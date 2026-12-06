@@ -5,12 +5,16 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Author } from "./models/Author.js";
 import { Book } from "./models/Book.js";
+import { requestLogger } from "./middleware/logger.js";
+import { validateId } from "./middleware/validateId.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 const MONGODB_URI =
   process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/readinglist";
+
+app.use(requestLogger);
 
 app.use(
   cors({
@@ -89,11 +93,8 @@ app.get("/api/authors", async (req, res, next) => {
   }
 });
 
-app.get("/api/authors/:id", async (req, res, next) => {
+app.get("/api/authors/:id", validateId, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid author ID" });
-    }
     const author = await Author.findById(req.params.id);
     if (!author) {
       return res.status(404).json({ error: "Author not found" });
@@ -118,11 +119,8 @@ app.post("/api/authors", async (req, res, next) => {
   }
 });
 
-app.patch("/api/authors/:id", async (req, res, next) => {
+app.patch("/api/authors/:id", validateId, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid author ID" });
-    }
     const author = await Author.findById(req.params.id);
     if (!author) {
       return res.status(404).json({ error: "Author not found" });
@@ -138,11 +136,8 @@ app.patch("/api/authors/:id", async (req, res, next) => {
   }
 });
 
-app.delete("/api/authors/:id", async (req, res, next) => {
+app.delete("/api/authors/:id", validateId, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid author ID" });
-    }
     const author = await Author.findById(req.params.id);
     if (!author) {
       return res.status(404).json({ error: "Author not found" });
@@ -275,11 +270,8 @@ app.get("/api/books", async (req, res, next) => {
   }
 });
 
-app.get("/api/books/:id", async (req, res, next) => {
+app.get("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid book ID" });
-    }
     const book = await Book.findById(req.params.id).populate("author", "name");
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
@@ -323,11 +315,8 @@ app.post("/api/books", async (req, res, next) => {
   }
 });
 
-app.put("/api/books/:id", async (req, res, next) => {
+app.put("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid book ID" });
-    }
     const book = await Book.findById(req.params.id);
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
@@ -362,11 +351,8 @@ app.put("/api/books/:id", async (req, res, next) => {
   }
 });
 
-app.patch("/api/books/:id", async (req, res, next) => {
+app.patch("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid book ID" });
-    }
     const book = await Book.findById(req.params.id);
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
@@ -408,11 +394,8 @@ app.patch("/api/books/:id", async (req, res, next) => {
   }
 });
 
-app.delete("/api/books/:id", async (req, res, next) => {
+app.delete("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ error: "Invalid book ID" });
-    }
     const book = await Book.findById(req.params.id);
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
