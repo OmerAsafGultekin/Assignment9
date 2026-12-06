@@ -53,10 +53,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: "460px", marginTop: "3rem" }}>
-      <header className="app-header" style={{ marginBottom: "1.5rem" }}>
+    <div className="app-container" style={{ maxWidth: "460px", marginTop: "3rem" }}>
+      <header style={{ marginBottom: "1.5rem" }}>
         <h1>Reading List</h1>
-        <p className="subtitle">
+        <p style={{ color: "var(--text-muted)", marginTop: "0.25rem" }}>
           {mode === "login"
             ? "Sign in to manage your personal reading list"
             : "Create an account to start your reading list"}
@@ -64,28 +64,38 @@ export default function LoginPage() {
       </header>
 
       {sessionMessage && (
-        <div className="error-banner" role="alert">
-          <span>{sessionMessage}</span>
+        <div className="status-message error" role="alert" style={{ marginBottom: "1rem" }}>
+          <p>{sessionMessage}</p>
         </div>
       )}
 
       {error && (
-        <div className="error-banner" role="alert">
-          <div>
+        <div className="status-message error" role="alert" style={{ marginBottom: "1rem" }}>
+          <p>
             <strong>{error}</strong>
-            {errorDetails.length > 0 && (
-              <ul style={{ margin: "0.25rem 0 0 1.25rem", padding: 0 }}>
-                {errorDetails.map((detail, idx) => (
-                  <li key={idx}>{detail}</li>
-                ))}
-              </ul>
-            )}
-          </div>
+          </p>
+          {errorDetails.length > 0 && (
+            <ul className="error-details-list">
+              {errorDetails.map((detail, idx) => (
+                <li key={idx}>{detail}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
-      <form className="card" onSubmit={handleSubmit}>
-        <h2>{mode === "login" ? "Sign In" : "Create Account"}</h2>
+      <form
+        onSubmit={handleSubmit}
+        style={{
+          background: "var(--card-bg)",
+          border: "1px solid var(--border-color)",
+          borderRadius: "6px",
+          padding: "1.5rem",
+        }}
+      >
+        <h2 style={{ marginBottom: "1rem" }}>
+          {mode === "login" ? "Sign In" : "Create Account"}
+        </h2>
 
         <div className="form-group" style={{ marginBottom: "1rem" }}>
           <label htmlFor="auth-email">Email</label>
@@ -121,7 +131,7 @@ export default function LoginPage() {
 
         <button
           type="submit"
-          className="btn-primary"
+          className="primary"
           style={{ width: "100%" }}
           disabled={submitting}
         >
@@ -137,7 +147,6 @@ export default function LoginPage() {
         <div style={{ marginTop: "1rem", textAlign: "center" }}>
           <button
             type="button"
-            className="btn-secondary"
             onClick={handleToggleMode}
             disabled={submitting}
           >

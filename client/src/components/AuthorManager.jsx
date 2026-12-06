@@ -1,14 +1,19 @@
 import { useState } from "react";
-import { createAuthor, deleteAuthor } from "../api/authors.js";
+import { createAuthor, patchAuthor, deleteAuthor } from "../api/authors.js";
 
 export default function AuthorManager({
   authors,
+  isAdmin = false,
   onAuthorAdded,
+  onAuthorUpdated,
   onAuthorDeleted,
 }) {
   const [name, setName] = useState("");
   const [born, setBorn] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editBorn, setEditBorn] = useState("");
   const [error, setError] = useState(null);
   const [errorDetails, setErrorDetails] = useState([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -39,6 +44,53 @@ export default function AuthorManager({
       setBorn("");
       if (onAuthorAdded) {
         onAuthorAdded(created);
+      }
+    } catch (err) {
+      setError(err.message);
+      if (err.details && Array.isArray(err.details)) {
+        setErrorDetails(err.details);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const startEdit = (author) => {
+    setError(null);
+    setErrorDetails([]);
+    setEditingId(author.id);
+    setEditName(author.name);
+    setEditBorn(author.born !== undefined && author.born !== null ? String(author.born) : "");
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditName("");
+    setEditBorn("");
+  };
+
+  const handleUpdate = async (id) => {
+    setError(null);
+    setErrorDetails([]);
+
+    const trimmedName = editName.trim();
+    if (!trimmedName) {
+      setError("Author name is required");
+      return;
+    }
+
+    const payload = { name: trimmedName };
+    if (editBorn.trim() !== "") {
+      const parsedBorn = Number.parseInt(editBorn, 10);
+      payload.born = isNaN(parsedBorn) ? editBorn : parsedBorn;
+    }
+
+    setSubmitting(true);
+    try {
+      const updated = await patchAuthor(id, payload);
+      setEditingId(null);
+      if (onAuthorUpdated) {
+        onAuthorUpdated(updated);
       }
     } catch (err) {
       setError(err.message);
@@ -137,19 +189,77 @@ export default function AuthorManager({
               <ul className="author-items">
                 {authors.map((author) => (
                   <li key={author.id} className="author-item">
-                    <span className="author-info">
-                      <strong>{author.name}</strong>
-                      {author.born && (
-                        <span className="author-born"> (b. {author.born})</span>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      className="danger small"
-                      onClick={() => handleDelete(author.id, author.name)}
-                    >
-                      Delete
-                    </button>
+                    {isAdmin && editingId === author.id ? (
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "0.5rem",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          width: "100%",
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          disabled={submitting}
+                          aria-label="Edit author name"
+                        />
+                        <input
+                          type="number"
+                          value={editBorn}
+                          onChange={(e) => setEditBorn(e.target.value)}
+                          placeholder="Born"
+                          disabled={submitting}
+                          style={{ width: "90px" }}
+                          aria-label="Edit author birth year"
+                        />
+                        <button
+                          type="button"
+                          className="primary small"
+                          onClick={() => handleUpdate(author.id)}
+                          disabled={submitting}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="small"
+                          onClick={cancelEdit}
+                          disabled={submitting}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <span className="author-info">
+                          <strong>{author.name}</strong>
+                          {author.born && (
+                            <span className="author-born"> (b. {author.born})</span>
+                          )}
+                        </span>
+                        {isAdmin && (
+                          <div style={{ display: "flex", gap: "0.5rem" }}>
+                            <button
+                              type="button"
+                              className="small"
+                              onClick={() => startEdit(author)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="danger small"
+                              onClick={() => handleDelete(author.id, author.name)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>
