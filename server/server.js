@@ -10,7 +10,7 @@ import { Book } from "./models/Book.js";
 import { User } from "./models/User.js";
 import { requestLogger } from "./middleware/logger.js";
 import { validateId } from "./middleware/validateId.js";
-import { requireAuth } from "./middleware/auth.js";
+import { requireAuth, requireRole } from "./middleware/auth.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -216,7 +216,7 @@ app.post("/api/authors", async (req, res, next) => {
   }
 });
 
-app.patch("/api/authors/:id", validateId, async (req, res, next) => {
+app.patch("/api/authors/:id", requireRole("admin"), validateId, async (req, res, next) => {
   try {
     const author = await Author.findById(req.params.id);
     if (!author) {
@@ -233,7 +233,7 @@ app.patch("/api/authors/:id", validateId, async (req, res, next) => {
   }
 });
 
-app.delete("/api/authors/:id", validateId, async (req, res, next) => {
+app.delete("/api/authors/:id", requireRole("admin"), validateId, async (req, res, next) => {
   try {
     const author = await Author.findById(req.params.id);
     if (!author) {
