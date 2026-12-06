@@ -200,6 +200,17 @@ export default function BooksPage() {
     }
   };
 
+  const handleLogout = () => {
+    setBooks([]);
+    setAuthors([]);
+    setStats(null);
+    setTotalCount(0);
+    setEditingBook(null);
+    setError(null);
+    setErrorDetails([]);
+    logout();
+  };
+
   return (
     <div className="app-container">
       <header
@@ -223,7 +234,7 @@ export default function BooksPage() {
             <span className="user-badge">
               Signed in as <strong>{user.email}</strong> ({user.role})
             </span>
-            <button type="button" onClick={logout}>
+            <button type="button" onClick={handleLogout}>
               Logout
             </button>
           </div>
