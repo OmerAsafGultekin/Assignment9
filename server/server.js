@@ -175,6 +175,10 @@ app.get("/api/me", requireAuth, (req, res) => {
   return res.status(200).json(req.user);
 });
 
+app.use("/api/authors", requireAuth);
+app.use("/api/books", requireAuth);
+app.use("/api/stats", requireAuth);
+
 // --- Author Routes ---
 
 app.get("/api/authors", async (req, res, next) => {
@@ -330,7 +334,7 @@ app.get("/api/books", async (req, res, next) => {
       }
     }
 
-    const filter = {};
+    const filter = { owner: req.user.id };
     if (genre !== undefined) filter.genre = genre;
     if (read !== undefined) filter.read = read === "true";
     if (author !== undefined) filter.author = author;
@@ -365,7 +369,10 @@ app.get("/api/books", async (req, res, next) => {
 
 app.get("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    const book = await Book.findById(req.params.id).populate("author", "name");
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user.id,
+    }).populate("author", "name");
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
     }
@@ -390,6 +397,7 @@ app.post("/api/books", async (req, res, next) => {
     }
 
     const book = new Book({
+      owner: req.user.id,
       title: req.body.title,
       author: req.body.author,
       year: req.body.year,
@@ -410,7 +418,10 @@ app.post("/api/books", async (req, res, next) => {
 
 app.put("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user.id,
+    });
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
     }
@@ -446,7 +457,10 @@ app.put("/api/books/:id", validateId, async (req, res, next) => {
 
 app.patch("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user.id,
+    });
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
     }
@@ -489,7 +503,10 @@ app.patch("/api/books/:id", validateId, async (req, res, next) => {
 
 app.delete("/api/books/:id", validateId, async (req, res, next) => {
   try {
-    const book = await Book.findById(req.params.id);
+    const book = await Book.findOne({
+      _id: req.params.id,
+      owner: req.user.id,
+    });
     if (!book) {
       return res.status(404).json({ error: "Book not found" });
     }
@@ -503,7 +520,7 @@ app.delete("/api/books/:id", validateId, async (req, res, next) => {
 
 app.get("/api/stats", async (req, res, next) => {
   try {
-    const books = await Book.find();
+    const books = await Book.find({ owner: req.user.id });
     const total = books.length;
     let read = 0;
     let unread = 0;
