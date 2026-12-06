@@ -1,7 +1,19 @@
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
+let authToken = null;
+let unauthorizedHandler = null;
+
+export function setAuthToken(token) {
+  authToken = token || null;
+}
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
 export async function request(endpoint, options = {}) {
   const { body, headers = {}, signal, ...customConfig } = options;
+  const sentToken = Boolean(authToken);
 
   const config = {
     ...customConfig,
@@ -11,12 +23,20 @@ export async function request(endpoint, options = {}) {
     signal,
   };
 
+  if (authToken) {
+    config.headers.Authorization = `Bearer ${authToken}`;
+  }
+
   if (body !== undefined) {
     config.headers["Content-Type"] = "application/json";
     config.body = JSON.stringify(body);
   }
 
   const response = await fetch(`${BASE_URL}${endpoint}`, config);
+
+  if (response.status === 401 && sentToken && unauthorizedHandler) {
+    unauthorizedHandler();
+  }
 
   if (!response.ok) {
     let errorMessage = "Request failed";
