@@ -110,7 +110,7 @@ app.post("/api/auth/register", async (req, res, next) => {
     if (Buffer.byteLength(password, "utf8") > 72) {
       return res.status(400).json({
         error: "Validation error",
-        details: ["Password must be at most 72 bytes"],
+        details: ["Password must be at most 72 UTF-8 bytes"],
       });
     }
 
@@ -584,9 +584,13 @@ async function startServer() {
     });
     console.log("Connected to MongoDB.");
 
-    console.log("Ensuring indexes are initialized...");
-    await Promise.all([Author.init(), Book.init(), User.init()]);
-    console.log("Indexes initialized.");
+    console.log("Synchronizing indexes...");
+    await Promise.all([
+      Author.syncIndexes(),
+      Book.syncIndexes(),
+      User.syncIndexes(),
+    ]);
+    console.log("Indexes synchronized.");
 
     app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
