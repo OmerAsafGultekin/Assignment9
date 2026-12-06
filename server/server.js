@@ -1,18 +1,26 @@
 import express from "express";
 import cors from "cors";
 import mongoose from "mongoose";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { Author } from "./models/Author.js";
 import { Book } from "./models/Book.js";
+import { User } from "./models/User.js";
 import { requestLogger } from "./middleware/logger.js";
 import { validateId } from "./middleware/validateId.js";
+import { requireAuth } from "./middleware/auth.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || "http://localhost:5173";
 const MONGODB_URI =
   process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/readinglist";
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1h";
+const BCRYPT_COST = 12;
+const DUMMY_HASH = bcrypt.hashSync("dummy-password-for-timing", BCRYPT_COST);
 
 app.use(requestLogger);
 
@@ -81,6 +89,91 @@ const VALID_GENRES = [
 ];
 const ALLOWED_SORT_FIELDS = ["title", "year", "rating", "createdAt"];
 const ALLOWED_SORT_ORDERS = ["asc", "desc"];
+
+// --- Auth Routes ---
+
+app.post("/api/auth/register", async (req, res, next) => {
+  try {
+    const { email, password } = req.body ?? {};
+    if (typeof email !== "string" || typeof password !== "string") {
+      return res.status(400).json({
+        error: "Validation error",
+        details: ["Email and password must be strings"],
+      });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({
+        error: "Validation error",
+        details: ["Password must be at least 8 characters"],
+      });
+    }
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      return res.status(400).json({
+        error: "Validation error",
+        details: ["Password must be at most 72 bytes"],
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+    const user = new User({ email, passwordHash });
+    await user.save();
+
+    return res.status(201).json(user);
+  } catch (err) {
+    return handleDbError(err, res, next);
+  }
+});
+
+app.post("/api/auth/login", async (req, res, next) => {
+  try {
+    const { email, password } = req.body ?? {};
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
+      return res.status(400).json({
+        error: "Validation error",
+        details: ["Email and password are required strings"],
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      "+passwordHash"
+    );
+
+    if (!user) {
+      await bcrypt.compare(password, DUMMY_HASH);
+      res.setHeader("WWW-Authenticate", "Bearer");
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordMatches) {
+      res.setHeader("WWW-Authenticate", "Bearer");
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const token = jwt.sign(
+      { sub: user.id, role: user.role },
+      JWT_SECRET,
+      { algorithm: "HS256", expiresIn: JWT_EXPIRES_IN }
+    );
+
+    return res.status(200).json({
+      token,
+      user: user.toJSON(),
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+app.get("/api/me", requireAuth, (req, res) => {
+  return res.status(200).json(req.user);
+});
 
 // --- Author Routes ---
 
@@ -460,6 +553,13 @@ app.use((err, req, res, next) => {
 });
 
 async function startServer() {
+  if (!JWT_SECRET || JWT_SECRET.length < 32) {
+    console.error(
+      "FATAL: JWT_SECRET environment variable must be set and at least 32 characters long."
+    );
+    process.exit(1);
+  }
+
   try {
     console.log(`Connecting to MongoDB at ${MONGODB_URI}...`);
     await mongoose.connect(MONGODB_URI, {
@@ -468,7 +568,7 @@ async function startServer() {
     console.log("Connected to MongoDB.");
 
     console.log("Ensuring indexes are initialized...");
-    await Promise.all([Author.init(), Book.init()]);
+    await Promise.all([Author.init(), Book.init(), User.init()]);
     console.log("Indexes initialized.");
 
     app.listen(PORT, () => {
